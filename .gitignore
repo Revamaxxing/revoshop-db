@@ -8,3 +8,7 @@
 *.backup
 *.log
 pgadmin4.db
+
+.venv/
+__pycache__/
+*.pyc
