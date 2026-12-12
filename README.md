@@ -67,7 +67,17 @@ The Flask app uses the `revoshop_db` database from Checkpoint 1. In Checkpoint 2
 the tables are created by Flask-Migrate migrations, so use an **empty**
 `revoshop_db` and do not run `schema.sql` first.
 
+> **Differences from Checkpoint 1:** the `users` table now follows the Checkpoint 2
+> brief (`id`, `username`, `email`, `password_hash`, `created_at`, plus `role` added
+> by migration) instead of `user_id`, `first_name`, `last_name` and `phone_number`.
+> The other tables keep their Checkpoint 1 columns. The Schema section above shows
+> the Checkpoint 1 design.
+
 ### Setup
+
+First make sure an empty `revoshop_db` exists. If you don't have one yet, create it:
+`psql -h localhost -U postgres -c "CREATE DATABASE revoshop_db;"`
+
 1. Create and activate a virtual environment:
    ```bash
    python3 -m venv .venv
@@ -108,9 +118,3 @@ the tables are created by Flask-Migrate migrations, so use an **empty**
   `order_items` association table (`db.Table`, many-to-many between orders and products).
 - Migration history: `create initial tables`, then `add role column to users`.
   Check it with `flask --app run db history`.
-
-  > **Differences from Checkpoint 1:** the `users` table now follows the Checkpoint 2
-> brief (`id`, `username`, `email`, `password_hash`, `created_at`, plus `role` added
-> by migration) instead of `user_id`, `first_name`, `last_name` and `phone_number`.
-> The other tables keep their Checkpoint 1 columns. The Schema section above shows
-> the Checkpoint 1 design.
