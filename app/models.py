@@ -2,6 +2,9 @@ from datetime import datetime, timezone
 
 from app.extensions import db
 
+# Orders in these statuses are still "active": products in them cannot be deleted.
+ACTIVE_ORDER_STATUSES = ("pending", "paid", "shipped")
+
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -42,6 +45,15 @@ class User(db.Model):
 
     orders = db.relationship("Order", back_populates="user")
 
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "username": self.username,
+            "email": self.email,
+            "role": self.role,
+            "created_at": self.created_at.isoformat(),
+        }
+
 
 class Category(db.Model):
     __tablename__ = "categories"
@@ -51,6 +63,16 @@ class Category(db.Model):
     description = db.Column(db.Text)
 
     products = db.relationship("Product", back_populates="category")
+
+    def to_dict(self, include_products=False):
+        data = {
+            "category_id": self.category_id,
+            "category_name": self.category_name,
+            "description": self.description,
+        }
+        if include_products:
+            data["products"] = [product.to_dict() for product in self.products]
+        return data
 
 
 class Product(db.Model):
@@ -74,6 +96,17 @@ class Product(db.Model):
     category = db.relationship("Category", back_populates="products")
     orders = db.relationship("Order", secondary=order_items, back_populates="products")
 
+    def to_dict(self):
+        return {
+            "product_id": self.product_id,
+            "category_id": self.category_id,
+            "product_name": self.product_name,
+            "description": self.description,
+            "price": float(self.price),
+            "stock_quantity": self.stock_quantity,
+            "created_at": self.created_at.isoformat(),
+        }
+
 
 class Order(db.Model):
     __tablename__ = "orders"
@@ -95,3 +128,37 @@ class Order(db.Model):
     products = db.relationship(
         "Product", secondary=order_items, back_populates="orders"
     )
+
+    def to_dict(self, include_items=False):
+        data = {
+            "order_id": self.order_id,
+            "user_id": self.user_id,
+            "order_date": self.order_date.isoformat(),
+            "status": self.status,
+            "shipping_address": self.shipping_address,
+        }
+        if include_items:
+            rows = db.session.execute(
+                db.select(
+                    Product.product_id,
+                    Product.product_name,
+                    order_items.c.quantity,
+                    order_items.c.unit_price,
+                )
+                .join(order_items, order_items.c.product_id == Product.product_id)
+                .where(order_items.c.order_id == self.order_id)
+                .order_by(Product.product_id)
+            ).all()
+            items = [
+                {
+                    "product_id": row.product_id,
+                    "product_name": row.product_name,
+                    "quantity": row.quantity,
+                    "unit_price": float(row.unit_price),
+                    "line_total": float(row.unit_price * row.quantity),
+                }
+                for row in rows
+            ]
+            data["items"] = items
+            data["total"] = sum(item["line_total"] for item in items)
+        return data
