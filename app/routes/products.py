@@ -1,8 +1,10 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import Product
+from app.models import Category, Product
+from app.validation import validate_product_data
 
 products_bp = Blueprint("products", __name__)
 
@@ -21,3 +23,23 @@ def get_product(product_id):
     if product is None:
         return jsonify({"error": "Product not found"}), 404
     return jsonify(product.to_dict())
+
+
+@products_bp.route("/products", methods=["POST"])
+def create_product():
+    data = request.get_json(silent=True)
+    clean, errors = validate_product_data(data)
+
+    if not errors and db.session.get(Category, clean["category_id"]) is None:
+        errors["category_id"] = "category_id does not exist"
+    if errors:
+        return jsonify({"error": "Validation failed", "details": errors}), 400
+
+    product = Product(**clean)
+    try:
+        db.session.add(product)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Could not save the product"}), 500
+    return jsonify(product.to_dict()), 201
