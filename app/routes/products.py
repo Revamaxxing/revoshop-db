@@ -3,7 +3,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import Category, Product
+from app.models import (
+    ACTIVE_ORDER_STATUSES,
+    Category,
+    Order,
+    Product,
+    order_items,
+)
 from app.validation import validate_product_data
 
 products_bp = Blueprint("products", __name__)
@@ -44,6 +50,7 @@ def create_product():
         return jsonify({"error": "Could not save the product"}), 500
     return jsonify(product.to_dict()), 201
 
+
 @products_bp.route("/products/<int:product_id>", methods=["PUT"])
 def update_product(product_id):
     product = db.session.get(Product, product_id)
@@ -67,3 +74,29 @@ def update_product(product_id):
         db.session.rollback()
         return jsonify({"error": "Could not update the product"}), 500
     return jsonify(product.to_dict())
+
+
+@products_bp.route("/products/<int:product_id>", methods=["DELETE"])
+def delete_product(product_id):
+    product = db.session.get(Product, product_id)
+    if product is None:
+        return jsonify({"error": "Product not found"}), 404
+
+    statuses = db.session.execute(
+        select(Order.status)
+        .join(order_items, order_items.c.order_id == Order.order_id)
+        .where(order_items.c.product_id == product_id)
+    ).scalars().all()
+
+    if any(status in ACTIVE_ORDER_STATUSES for status in statuses):
+        return jsonify({"error": "Product has active orders"}), 409
+    if statuses:
+        return jsonify({"error": "Product is part of past orders"}), 409
+
+    try:
+        db.session.delete(product)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Could not delete the product"}), 500
+    return jsonify({"message": "Product deleted"})
