@@ -49,7 +49,9 @@ You need Python 3.10 or newer and PostgreSQL 16 or newer.
    ```bash
    cp .env.example .env
    ```
-5. Create the tables and load the sample data:
+5. Create the tables and load the sample data.
+
+   > ⚠️ **Warning:** `seed_app.sql` deletes all data in all five tables before adding the sample rows.
    ```bash
    flask --app run db upgrade
    psql -h localhost -U postgres -d revoshop_db -f seed_app.sql
@@ -216,7 +218,9 @@ Local result: 14,825 requests, 0 failures, 8.6 ms average response time
 
 <img src="docs/screenshots/database-01-pgadmin-tables.png" alt="pgAdmin: tables in revoshop_db" width="600">
 
-## Database design (Checkpoint 1)
+## Archive: Checkpoint 1 database design
+
+> **Note:** `schema.sql`, `seed.sql` and `queries.sql` are an archive from Checkpoint 1 and do not match the current database. Do not run them on the app's database.
 The original SQL design. The Flask app's `users` table differs: it has `id`,
 `username`, `email`, `password_hash`, `role` and `created_at`.
 
@@ -236,21 +240,21 @@ The original SQL design. The Flask app's `users` table differs: it has `id`,
 
 ### Setup (Checkpoint 1 SQL scripts only)
 1. Create the database (pgAdmin: right-click **Databases > Create > Database...**
-   and name it `revoshop_db`, or use the command below):
+   and name it `revoshop_cp1`, or use the command below):
    ```bash
-   psql -h localhost -U postgres -c "CREATE DATABASE revoshop_db;"
+   psql -h localhost -U postgres -c "CREATE DATABASE revoshop_cp1;"
    ```
 2. Create the tables:
    ```bash
-   psql -h localhost -U postgres -d revoshop_db -f schema.sql
+   psql -h localhost -U postgres -d revoshop_cp1 -f schema.sql
    ```
 3. Load the sample data:
    ```bash
-   psql -h localhost -U postgres -d revoshop_db -f seed.sql
+   psql -h localhost -U postgres -d revoshop_cp1 -f seed.sql
    ```
 4. Run the example queries:
    ```bash
-   psql -h localhost -U postgres -d revoshop_db -f queries.sql
+   psql -h localhost -U postgres -d revoshop_cp1 -f queries.sql
    ```
 
 `schema.sql` drops and recreates all tables, so re-running it (then `seed.sql`)
