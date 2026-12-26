@@ -43,3 +43,27 @@ def create_product():
         db.session.rollback()
         return jsonify({"error": "Could not save the product"}), 500
     return jsonify(product.to_dict()), 201
+
+@products_bp.route("/products/<int:product_id>", methods=["PUT"])
+def update_product(product_id):
+    product = db.session.get(Product, product_id)
+    if product is None:
+        return jsonify({"error": "Product not found"}), 404
+
+    data = request.get_json(silent=True)
+    clean, errors = validate_product_data(data, partial=True)
+
+    if not errors and "category_id" in clean:
+        if db.session.get(Category, clean["category_id"]) is None:
+            errors["category_id"] = "category_id does not exist"
+    if errors:
+        return jsonify({"error": "Validation failed", "details": errors}), 400
+
+    for field, value in clean.items():
+        setattr(product, field, value)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Could not update the product"}), 500
+    return jsonify(product.to_dict())
