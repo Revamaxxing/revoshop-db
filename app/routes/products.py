@@ -1,24 +1,23 @@
 from flask import Blueprint, jsonify
+from sqlalchemy import select
+
+from app.extensions import db
+from app.models import Product
 
 products_bp = Blueprint("products", __name__)
-
-PRODUCTS = [
-    {"id": 1, "name": "Wireless Earbuds", "price": 459000, "category": "Electronics"},
-    {"id": 2, "name": "Mechanical Keyboard", "price": 790000, "category": "Electronics"},
-    {"id": 3, "name": "SQL for Beginners", "price": 249000, "category": "Books"},
-    {"id": 4, "name": "Running Shoes", "price": 690000, "category": "Fashion"},
-    {"id": 5, "name": "Yoga Mat", "price": 187500, "category": "Sports"},
-]
 
 
 @products_bp.route("/products", methods=["GET"])
 def list_products():
-    return jsonify(PRODUCTS)
+    products = db.session.execute(
+        select(Product).order_by(Product.product_id)
+    ).scalars().all()
+    return jsonify([product.to_dict() for product in products])
 
 
 @products_bp.route("/products/<int:product_id>", methods=["GET"])
 def get_product(product_id):
-    for product in PRODUCTS:
-        if product["id"] == product_id:
-            return jsonify(product)
-    return jsonify({"error": "Product not found"}), 404
+    product = db.session.get(Product, product_id)
+    if product is None:
+        return jsonify({"error": "Product not found"}), 404
+    return jsonify(product.to_dict())
