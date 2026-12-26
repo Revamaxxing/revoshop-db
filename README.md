@@ -61,6 +61,8 @@ You need Python 3.10 or newer and PostgreSQL 16 or newer.
    python run.py
    ```
 
+Or with the Flask command: `flask --app run run --port 5001`
+
 If `psql` is not found, use its full path, for example
 `/Library/PostgreSQL/18/bin/psql` on macOS.
 
@@ -81,6 +83,8 @@ new user to try the login.
 | POST | `/orders` | Place an order (`user_id`, `shipping_address`, `items`) |
 | GET | `/orders?user_id=<id>` | List a user's orders |
 | GET, PUT, DELETE | `/orders/<id>` | Read (with items), update or delete an order |
+
+
 
 ## Testing
 Run the category tests (they use a temporary SQLite database, not your data):
@@ -221,6 +225,8 @@ Local result: 14,825 requests, 0 failures, 8.6 ms average response time
 ## Archive: Checkpoint 1 database design
 
 > **Note:** `schema.sql`, `seed.sql` and `queries.sql` are an archive from Checkpoint 1 and do not match the current database. Do not run them on the app's database.
+
+
 The original SQL design. The Flask app's `users` table differs: it has `id`,
 `username`, `email`, `password_hash`, `role` and `created_at`.
 
